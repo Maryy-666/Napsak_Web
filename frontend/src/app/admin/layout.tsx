@@ -84,10 +84,15 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const { toggleTheme, isDark } = useAdminTheme();
 
-  const handleConfirmLogout = () => {
-    clearCurrentUser();
-    setLogoutConfirmOpen(false);
-    router.push("/login");
+  const handleConfirmLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      clearCurrentUser();
+      setLogoutConfirmOpen(false);
+      router.replace("/login");
+      router.refresh();
+    }
   };
 
   return (
@@ -140,7 +145,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex-1 min-w-0">
             <h4 className="text-xs font-bold font-headings truncate">Yönetici</h4>
-            <p className={`text-[10px] font-sans truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>admin@napsak.com</p>
+            <p className={`text-[10px] font-sans truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>Yetkili yönetici</p>
           </div>
           <button
             type="button"
