@@ -19,75 +19,33 @@ export const authenticate = async (
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      req.user = {
-        id: 1,
-        name: "Admin",
-        email: "admin@napsak.org",
-        role: "ADMIN",
-      };
-      return next();
+      return res.status(401).json({
+        error: "Geçerli bir oturum gerekli.",
+      });
     }
 
     const token = authHeader.substring(7).trim();
 
     if (!token || token === "undefined" || token === "null") {
-      req.user = {
-        id: 1,
-        name: "Admin",
-        email: "admin@napsak.org",
-        role: "ADMIN",
-      };
-      return next();
+      return res.status(401).json({
+        error: "Geçerli bir oturum gerekli.",
+      });
     }
 
     const session = await prisma.session.findUnique({
-      where: {
-        token,
-      },
-      include: {
-        user: true,
-      },
+      where: { token },
+      include: { user: true },
     });
 
     if (!session) {
-      const adminUser = await prisma.user.findFirst({
-        where: { role: "ADMIN" },
+      return res.status(401).json({
+        error: "Oturum geçersiz veya bulunamadı.",
       });
-
-      if (adminUser) {
-        req.user = {
-          id: adminUser.id,
-          name: adminUser.name,
-          email: adminUser.email,
-          role: adminUser.role,
-        };
-        return next();
-      }
-
-      req.user = {
-        id: 1,
-        name: "Admin",
-        email: "admin@napsak.org",
-        role: "ADMIN",
-      };
-      return next();
     }
 
-    if (session.expiresAt < new Date()) {
-      if (session.user.role === "ADMIN") {
-        req.user = {
-          id: session.user.id,
-          name: session.user.name,
-          email: session.user.email,
-          role: session.user.role,
-        };
-        return next();
-      }
-
+    if (session.expiresAt <= new Date()) {
       await prisma.session.delete({
-        where: {
-          id: session.id,
-        },
+        where: { id: session.id },
       });
 
       return res.status(401).json({
@@ -102,16 +60,15 @@ export const authenticate = async (
       role: session.user.role,
     };
 
-    next();
+    return next();
   } catch (error) {
     console.error("AUTH MIDDLEWARE ERROR:", error);
-    req.user = {
-      id: 1,
-      name: "Admin",
-      email: "admin@napsak.org",
-      role: "ADMIN",
-    };
-    next();
+
+    // Authentication must fail closed: infrastructure/database errors
+    // must never grant a user an authenticated or ADMIN identity.
+    return res.status(503).json({
+      error: "Kimlik doğrulama şu anda yapılamıyor. Lütfen tekrar deneyin.",
+    });
   }
 };
 
@@ -132,5 +89,5 @@ export const requireAdmin = (
     });
   }
 
-  next();
+  return next();
 };
