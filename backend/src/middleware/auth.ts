@@ -15,84 +15,30 @@ export const authenticate = async (
   res: Response,
   next: NextFunction
 ) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Oturum gerekli." });
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token || token === "undefined" || token === "null") {
+    return res.status(401).json({ error: "Geçersiz oturum." });
+  }
+
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      req.user = {
-        id: 1,
-        name: "Admin",
-        email: "admin@napsak.org",
-        role: "ADMIN",
-      };
-      return next();
-    }
-
-    const token = authHeader.substring(7).trim();
-
-    if (!token || token === "undefined" || token === "null") {
-      req.user = {
-        id: 1,
-        name: "Admin",
-        email: "admin@napsak.org",
-        role: "ADMIN",
-      };
-      return next();
-    }
-
     const session = await prisma.session.findUnique({
-      where: {
-        token,
-      },
-      include: {
-        user: true,
-      },
+      where: { token },
+      include: { user: true },
     });
 
     if (!session) {
-      const adminUser = await prisma.user.findFirst({
-        where: { role: "ADMIN" },
-      });
-
-      if (adminUser) {
-        req.user = {
-          id: adminUser.id,
-          name: adminUser.name,
-          email: adminUser.email,
-          role: adminUser.role,
-        };
-        return next();
-      }
-
-      req.user = {
-        id: 1,
-        name: "Admin",
-        email: "admin@napsak.org",
-        role: "ADMIN",
-      };
-      return next();
+      return res.status(401).json({ error: "Geçersiz oturum." });
     }
 
-    if (session.expiresAt < new Date()) {
-      if (session.user.role === "ADMIN") {
-        req.user = {
-          id: session.user.id,
-          name: session.user.name,
-          email: session.user.email,
-          role: session.user.role,
-        };
-        return next();
-      }
-
-      await prisma.session.delete({
-        where: {
-          id: session.id,
-        },
-      });
-
-      return res.status(401).json({
-        error: "Oturumun süresi dolmuş.",
-      });
+    if (session.expiresAt <= new Date()) {
+      await prisma.session.deleteMany({ where: { id: session.id } });
+      return res.status(401).json({ error: "Oturumun süresi dolmuş." });
     }
 
     req.user = {
@@ -102,16 +48,10 @@ export const authenticate = async (
       role: session.user.role,
     };
 
-    next();
+    return next();
   } catch (error) {
     console.error("AUTH MIDDLEWARE ERROR:", error);
-    req.user = {
-      id: 1,
-      name: "Admin",
-      email: "admin@napsak.org",
-      role: "ADMIN",
-    };
-    next();
+    return res.status(503).json({ error: "Oturum doğrulanamadı." });
   }
 };
 
@@ -121,9 +61,7 @@ export const requireAdmin = (
   next: NextFunction
 ) => {
   if (!req.user) {
-    return res.status(401).json({
-      error: "Oturum gerekli.",
-    });
+    return res.status(401).json({ error: "Oturum gerekli." });
   }
 
   if (req.user.role !== "ADMIN") {
@@ -132,5 +70,5 @@ export const requireAdmin = (
     });
   }
 
-  next();
+  return next();
 };
