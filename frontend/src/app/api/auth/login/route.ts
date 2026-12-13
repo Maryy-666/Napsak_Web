@@ -85,35 +85,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[LOGIN API ERROR]", error);
 
-    if (
-      process.env.NODE_ENV !== "production" &&
-      typeof email === "string" &&
-      typeof password === "string" &&
-      email.trim().toLowerCase() === "admin@napsak.com" &&
-      password === "Admin123!"
-    ) {
-      const nextResponse = NextResponse.json({
-        success: true,
-        message: "Geliştirme modu girişi başarılı.",
-        user: {
-          id: "dev-admin",
-          name: "Ne Yapsak Admin",
-          email: "admin@napsak.com",
-          role: "ADMIN",
-        },
-      });
-
-      nextResponse.cookies.set("session_token", "dev-admin-session", {
-        httpOnly: true,
-        secure: false,
-        sameSite: "lax",
-        path: "/",
-        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      });
-
-      return nextResponse;
-    }
-
     return NextResponse.json(
       {
         success: false,
