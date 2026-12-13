@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -82,7 +82,32 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const { toggleTheme, isDark } = useAdminTheme();
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/session", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          router.replace("/login");
+          return;
+        }
+        if (active) setAuthChecked(true);
+      })
+      .catch(() => router.replace("/login"));
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F6F8] text-slate-600">
+        Oturum doğrulanıyor...
+      </div>
+    );
+  }
 
   const handleConfirmLogout = () => {
     clearCurrentUser();
