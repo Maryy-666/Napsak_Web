@@ -149,7 +149,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST /media/upload (ADMIN ONLY)
-router.post("/upload", upload.single("file"), async (req, res) => {
+router.post("/upload", authenticate, requireAdmin, upload.single("file"), async (req, res) => {
   try {
     const file = req.file;
     if (!file) {
