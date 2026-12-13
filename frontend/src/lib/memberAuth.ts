@@ -73,12 +73,6 @@ export function getAuthToken(): string | null {
     
     if (parsed.token) return parsed.token;
 
-    // 3. Fallback: Oturum açmış kullanıcının ID/Email değerini token olarak döndür
-    if (parsed.id || parsed.email) {
-      const fallbackToken = parsed.id || parsed.email;
-      window.localStorage.setItem("token", fallbackToken);
-      return fallbackToken;
-    }
 
     return null;
   } catch {
