@@ -46,7 +46,7 @@ export default function AdminEmailPage() {
   );
 
   const parsedExternal = useMemo(
-    () => externalEmails.split(/[\\s,;]+/).map((email) => email.trim()).filter(Boolean),
+    () => externalEmails.split(/[\s,;]+/).map((email) => email.trim()).filter(Boolean),
     [externalEmails]
   );
 
