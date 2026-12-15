@@ -70,7 +70,7 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "7mb" }));
 
 // Global Rate Limiter (Production-safe, 300 requests per 15 min per IP)
 app.use(globalLimiter);
