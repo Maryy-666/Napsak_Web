@@ -22,11 +22,11 @@ export async function POST(request: NextRequest) {
     const event = resend.webhooks.verify({
       payload,
       headers: {
-        "svix-id": request.headers.get("svix-id") || "",
-        "svix-timestamp": request.headers.get("svix-timestamp") || "",
-        "svix-signature": request.headers.get("svix-signature") || "",
+        id: request.headers.get("svix-id") || "",
+        timestamp: request.headers.get("svix-timestamp") || "",
+        signature: request.headers.get("svix-signature") || "",
       },
-      secret,
+      webhookSecret: secret,
     });
 
     if (event.type !== "email.received") return NextResponse.json({ received: true });
