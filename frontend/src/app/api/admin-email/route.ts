@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       recipients
         .filter((email: unknown): email is string => typeof email === "string")
         .map((email: string) => email.trim().toLowerCase())
-        .filter((email: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))
+        .filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     )];
 
     if (uniqueRecipients.length === 0) {
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     }
 
     const resend = new Resend(apiKey);
-    const safeMessage = escapeHtml(message).replace(/\\n/g, "<br />");
+    const safeMessage = escapeHtml(message).replace(/\n/g, "<br />");
     let sent = 0;
     const failed: string[] = [];
 
