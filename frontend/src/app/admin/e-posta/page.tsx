@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Mail, RefreshCw, Send, Users, Paperclip, Inbox, History, Eye } from "lucide-react";
+import { CheckCircle2, Mail, RefreshCw, Send, Users, Paperclip, Inbox, History } from "lucide-react";
 
 type User = {
   id: number;
@@ -175,7 +175,7 @@ export default function AdminEmailPage() {
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1623] p-5 space-y-4">
           <div className="flex justify-between items-center"><h2 className="font-bold">Gelen kutusu</h2><button type="button" onClick={loadRecords} className="text-xs text-[#0A5C3A]">Yenile</button></div>
           {activeEmail ? (
-            <div className="space-y-3"><button type="button" onClick={() => setActiveEmail(null)} className="text-xs text-[#0A5C3A]">← Gelen kutusuna dön</button><h3 className="font-bold">{activeEmail.subject || "(Konu yok)"}</h3><p className="text-xs text-slate-500">Kimden: {activeEmail.fromAddress} · {new Date(activeEmail.receivedAt).toLocaleString("tr-TR")}</p><div className="rounded-xl bg-slate-50 dark:bg-[#141C2E] p-4 text-sm whitespace-pre-wrap">{activeEmail.textBody || "Metin içeriği bulunmuyor."}</div>{Array.isArray(activeEmail.attachments) && activeEmail.attachments.length > 0 && <p className="text-xs text-slate-500">Ekler: {activeEmail.attachments.map((a: any) => a.filename).filter(Boolean).join(", ")}</p>}</div>
+            <div className="space-y-3"><button type="button" onClick={() => setActiveEmail(null)} className="text-xs text-[#0A5C3A]">← Gelen kutusuna dön</button><h3 className="font-bold">{activeEmail.subject || "(Konu yok)"}</h3><button type="button" onClick={() => { setExternalEmails(activeEmail.fromAddress); setSubject((activeEmail.subject || "").toLowerCase().startsWith("re:") ? activeEmail.subject : "Re: " + (activeEmail.subject || "")); setMessage(""); setActiveEmail(null); setTab("compose"); }} className="px-3 py-2 rounded-lg bg-[#0A5C3A] text-white text-xs font-bold">Yanıtla</button><p className="text-xs text-slate-500">Kimden: {activeEmail.fromAddress} · {new Date(activeEmail.receivedAt).toLocaleString("tr-TR")}</p><div className="rounded-xl bg-slate-50 dark:bg-[#141C2E] p-4 text-sm whitespace-pre-wrap">{activeEmail.textBody || "Metin içeriği bulunmuyor."}</div>{Array.isArray(activeEmail.attachments) && activeEmail.attachments.length > 0 && <p className="text-xs text-slate-500">Ekler: {activeEmail.attachments.map((a: any) => a.filename).filter(Boolean).join(", ")}</p>}</div>
           ) : loadingRecords ? <p className="text-sm text-slate-500">Yükleniyor...</p> : inbox.length === 0 ? <p className="text-sm text-slate-500">Henüz gelen e-posta yok. Gelen e-postalar için Resend alıcı adresi ve webhook ayarı tamamlanmalı.</p> : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">{inbox.map((item) => <button type="button" key={item.id} onClick={() => { setActiveEmail(item); if (!item.isRead) markRead(item.id); }} className="w-full text-left py-3 flex items-center gap-3"><span className={`w-2 h-2 rounded-full ${item.isRead ? "bg-slate-300" : "bg-[#0A5C3A]"}`} /><span className="min-w-0 flex-1"><span className="block font-semibold text-sm truncate">{item.subject || "(Konu yok)"}</span><span className="block text-xs text-slate-500 truncate">{item.fromAddress}</span></span><span className="text-[11px] text-slate-500">{new Date(item.receivedAt).toLocaleDateString("tr-TR")}</span></button>)}</div>
           )}
@@ -250,7 +250,7 @@ export default function AdminEmailPage() {
             <p className="text-[11px] leading-relaxed text-slate-500">Alıcılara e-postalar ayrı ayrı gönderilir; diğer alıcıların adresleri görünmez. Gönderim için e-posta servisinin sunucu ayarları tamamlanmış olmalıdır.</p>
           </section>
         </div>
-      </form>
+      </form>}
     </div>
   );
 }
