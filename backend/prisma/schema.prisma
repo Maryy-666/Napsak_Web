@@ -509,3 +509,35 @@ model Partner {
 }
 
 
+
+
+model EmailSend {
+  id          Int      @id @default(autoincrement())
+  resendId    String?
+  recipient   String
+  subject     String
+  body        String
+  status      String   @default("sent")
+  error       String?
+  attachments Json?
+  sentAt      DateTime @default(now())
+
+  @@index([sentAt])
+  @@index([recipient])
+}
+
+model ReceivedEmail {
+  id          Int      @id @default(autoincrement())
+  resendId    String   @unique
+  fromAddress String
+  toAddresses String[]
+  subject     String?
+  textBody    String?
+  htmlBody    String?
+  attachments Json?
+  receivedAt  DateTime @default(now())
+  isRead      Boolean  @default(false)
+
+  @@index([receivedAt])
+  @@index([isRead])
+}
