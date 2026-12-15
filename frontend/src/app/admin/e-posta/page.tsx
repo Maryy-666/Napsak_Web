@@ -103,7 +103,13 @@ export default function AdminEmailPage() {
 
     setSending(true);
     try {
-      const encodedAttachments = await Promise.all(attachments.map((file) => new Promise<{ filename: string; content: string }>((resolve, reject) => {\n        const reader = new FileReader();\n        reader.onload = () => resolve({ filename: file.name, content: String(reader.result).split(",")[1] || "" });\n        reader.onerror = () => reject(new Error("Ek dosya okunamadı."));\n        reader.readAsDataURL(file);\n      })));\n      const response = await fetch("/api/admin-email", {
+      const encodedAttachments = await Promise.all(attachments.map((file) => new Promise<{ filename: string; content: string }>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ filename: file.name, content: String(reader.result).split(",")[1] || "" });
+        reader.onerror = () => reject(new Error("Ek dosya okunamadı."));
+        reader.readAsDataURL(file);
+      })));
+      const response = await fetch("/api/admin-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ recipients, subject, message, attachments: encodedAttachments }),
@@ -117,7 +123,9 @@ export default function AdminEmailPage() {
         setSubject("");
         setMessage("");
         setSelected([]);
-        setExternalEmails("");\n        setAttachments([]);\n        await loadRecords();
+        setExternalEmails("");
+        setAttachments([]);
+        await loadRecords();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "E-posta gönderilirken hata oluştu.");
@@ -228,7 +236,12 @@ export default function AdminEmailPage() {
               <label htmlFor="email-message" className="text-xs font-semibold">Mesaj</label>
               <textarea id="email-message" required maxLength={10000} rows={8} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Göndermek istediğin mesajı yaz..." className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#141C2E] p-3 text-sm outline-none focus:border-[#0A5C3A]" />
             </div>
-            <div className="space-y-2">\n              <label className="text-xs font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4" /> Ek dosyalar (toplam en fazla 5 MB)</label>\n              <input type="file" multiple onChange={(event) => setAttachments(Array.from(event.target.files || []))} className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" />\n              {attachments.length > 0 && <p className="text-xs text-slate-500">{attachments.map((file) => file.name).join(", ")}</p>}\n            </div>\n            <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4" /> Ek dosyalar (toplam en fazla 5 MB)</label>
+              <input type="file" multiple onChange={(event) => setAttachments(Array.from(event.target.files || []))} className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" />
+              {attachments.length > 0 && <p className="text-xs text-slate-500">{attachments.map((file) => file.name).join(", ")}</p>}
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-xs text-slate-500">{recipientCount} benzersiz alıcı</span>
               <button type="submit" disabled={sending || recipientCount === 0} className="px-5 py-3 rounded-xl bg-[#0A5C3A] hover:bg-[#084A2F] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50">
                 <Send className="w-4 h-4" /> {sending ? "Gönderiliyor..." : "E-postaları gönder"}
