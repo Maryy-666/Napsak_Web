@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Mail, RefreshCw, Send, Users } from "lucide-react";
+import { CheckCircle2, Mail, RefreshCw, Send, Users, Paperclip, Inbox, History, Eye } from "lucide-react";
 
 type User = {
   id: number;
@@ -20,6 +20,12 @@ export default function AdminEmailPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [tab, setTab] = useState<"compose" | "history" | "inbox">("compose");
+  const [history, setHistory] = useState<any[]>([]);
+  const [inbox, setInbox] = useState<any[]>([]);
+  const [activeEmail, setActiveEmail] = useState<any | null>(null);
+  const [loadingRecords, setLoadingRecords] = useState(false);
 
   const loadUsers = async () => {
     setLoadingUsers(true);
@@ -39,6 +45,31 @@ export default function AdminEmailPage() {
   useEffect(() => {
     loadUsers();
   }, []);
+
+ 
+  const loadRecords = async () => {
+    setLoadingRecords(true);
+    try {
+      const [sentResponse, inboxResponse] = await Promise.all([
+        fetch("/api/admin-email?view=history", { cache: "no-store" }),
+        fetch("/api/admin-email?view=inbox", { cache: "no-store" }),
+      ]);
+      const sentData = await sentResponse.json().catch(() => []);
+      const inboxData = await inboxResponse.json().catch(() => []);
+      if (sentResponse.ok) setHistory(Array.isArray(sentData) ? sentData : []);
+      if (inboxResponse.ok) setInbox(Array.isArray(inboxData) ? inboxData : []);
+    } finally {
+      setLoadingRecords(false);
+    }
+  };
+
+  const markRead = async (id: number) => {
+    const response = await fetch(`/api/admin-email/inbox/${id}/read`, { method: "PATCH" });
+    if (response.ok) {
+      setInbox((items) => items.map((item) => item.id === id ? { ...item, isRead: true } : item));
+      setActiveEmail((item: any) => item?.id === id ? { ...item, isRead: true } : item);
+    }
+  };
 
   const selectedUsers = useMemo(
     () => users.filter((user) => selected.includes(user.id)),
@@ -72,10 +103,10 @@ export default function AdminEmailPage() {
 
     setSending(true);
     try {
-      const response = await fetch("/api/admin-email", {
+      const encodedAttachments = await Promise.all(attachments.map((file) => new Promise<{ filename: string; content: string }>((resolve, reject) => {\n        const reader = new FileReader();\n        reader.onload = () => resolve({ filename: file.name, content: String(reader.result).split(",")[1] || "" });\n        reader.onerror = () => reject(new Error("Ek dosya okunamadı."));\n        reader.readAsDataURL(file);\n      })));\n      const response = await fetch("/api/admin-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipients, subject, message }),
+        body: JSON.stringify({ recipients, subject, message, attachments: encodedAttachments }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "E-posta gönderilemedi.");
@@ -86,7 +117,7 @@ export default function AdminEmailPage() {
         setSubject("");
         setMessage("");
         setSelected([]);
-        setExternalEmails("");
+        setExternalEmails("");\n        setAttachments([]);\n        await loadRecords();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "E-posta gönderilirken hata oluştu.");
@@ -115,7 +146,35 @@ export default function AdminEmailPage() {
       {error && <div role="alert" className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm">{error}</div>}
       {notice && <div role="status" className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm flex items-center gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" />{notice}</div>}
 
-      <form onSubmit={sendEmail} className="grid grid-cols-1 xl:grid-cols-[1.05fr_1fr] gap-6">
+      <div className="flex flex-wrap gap-2">
+        {([{id:"compose",label:"E-posta yaz",icon:Send},{id:"history",label:"Gönderim geçmişi",icon:History},{id:"inbox",label:"Gelen kutusu",icon:Inbox}] as const).map((item) => (
+          <button key={item.id} type="button" onClick={() => { setTab(item.id); setActiveEmail(null); if (item.id !== "compose") loadRecords(); }} className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border ${tab === item.id ? "bg-[#0A5C3A] text-white border-[#0A5C3A]" : "border-slate-200 dark:border-slate-700"}`}>
+            <item.icon className="w-4 h-4" />{item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "history" && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1623] p-5 space-y-3">
+          <div className="flex justify-between items-center"><h2 className="font-bold">Gönderim geçmişi</h2><button type="button" onClick={loadRecords} className="text-xs text-[#0A5C3A]">Yenile</button></div>
+          {loadingRecords ? <p className="text-sm text-slate-500">Yükleniyor...</p> : history.length === 0 ? <p className="text-sm text-slate-500">Henüz gönderim kaydı yok.</p> : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">{history.map((item) => <div key={item.id} className="py-3 flex flex-wrap gap-3 justify-between"><div className="min-w-0"><p className="font-semibold text-sm">{item.subject}</p><p className="text-xs text-slate-500">{item.recipient}</p><p className="text-xs text-slate-500 mt-1">{new Date(item.sentAt).toLocaleString("tr-TR")}</p></div><span className={`text-xs font-semibold ${item.status === "sent" ? "text-emerald-600" : "text-red-600"}`}>{item.status === "sent" ? "Gönderildi" : "Başarısız"}</span></div>)}</div>
+          )}
+        </section>
+      )}
+
+      {tab === "inbox" && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1623] p-5 space-y-4">
+          <div className="flex justify-between items-center"><h2 className="font-bold">Gelen kutusu</h2><button type="button" onClick={loadRecords} className="text-xs text-[#0A5C3A]">Yenile</button></div>
+          {activeEmail ? (
+            <div className="space-y-3"><button type="button" onClick={() => setActiveEmail(null)} className="text-xs text-[#0A5C3A]">← Gelen kutusuna dön</button><h3 className="font-bold">{activeEmail.subject || "(Konu yok)"}</h3><p className="text-xs text-slate-500">Kimden: {activeEmail.fromAddress} · {new Date(activeEmail.receivedAt).toLocaleString("tr-TR")}</p><div className="rounded-xl bg-slate-50 dark:bg-[#141C2E] p-4 text-sm whitespace-pre-wrap">{activeEmail.textBody || "Metin içeriği bulunmuyor."}</div>{Array.isArray(activeEmail.attachments) && activeEmail.attachments.length > 0 && <p className="text-xs text-slate-500">Ekler: {activeEmail.attachments.map((a: any) => a.filename).filter(Boolean).join(", ")}</p>}</div>
+          ) : loadingRecords ? <p className="text-sm text-slate-500">Yükleniyor...</p> : inbox.length === 0 ? <p className="text-sm text-slate-500">Henüz gelen e-posta yok. Gelen e-postalar için Resend alıcı adresi ve webhook ayarı tamamlanmalı.</p> : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">{inbox.map((item) => <button type="button" key={item.id} onClick={() => { setActiveEmail(item); if (!item.isRead) markRead(item.id); }} className="w-full text-left py-3 flex items-center gap-3"><span className={`w-2 h-2 rounded-full ${item.isRead ? "bg-slate-300" : "bg-[#0A5C3A]"}`} /><span className="min-w-0 flex-1"><span className="block font-semibold text-sm truncate">{item.subject || "(Konu yok)"}</span><span className="block text-xs text-slate-500 truncate">{item.fromAddress}</span></span><span className="text-[11px] text-slate-500">{new Date(item.receivedAt).toLocaleDateString("tr-TR")}</span></button>)}</div>
+          )}
+        </section>
+      )}
+
+      {tab === "compose" && <form onSubmit={sendEmail} className="grid grid-cols-1 xl:grid-cols-[1.05fr_1fr] gap-6">
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1623] overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
             <Users className="w-4 h-4 text-[#0A5C3A]" />
@@ -169,7 +228,7 @@ export default function AdminEmailPage() {
               <label htmlFor="email-message" className="text-xs font-semibold">Mesaj</label>
               <textarea id="email-message" required maxLength={10000} rows={8} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Göndermek istediğin mesajı yaz..." className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#141C2E] p-3 text-sm outline-none focus:border-[#0A5C3A]" />
             </div>
-            <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="space-y-2">\n              <label className="text-xs font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4" /> Ek dosyalar (toplam en fazla 5 MB)</label>\n              <input type="file" multiple onChange={(event) => setAttachments(Array.from(event.target.files || []))} className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" />\n              {attachments.length > 0 && <p className="text-xs text-slate-500">{attachments.map((file) => file.name).join(", ")}</p>}\n            </div>\n            <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-xs text-slate-500">{recipientCount} benzersiz alıcı</span>
               <button type="submit" disabled={sending || recipientCount === 0} className="px-5 py-3 rounded-xl bg-[#0A5C3A] hover:bg-[#084A2F] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50">
                 <Send className="w-4 h-4" /> {sending ? "Gönderiliyor..." : "E-postaları gönder"}
