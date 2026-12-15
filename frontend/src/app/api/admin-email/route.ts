@@ -53,12 +53,12 @@ export async function POST(request: NextRequest) {
 
     if (!subject || !message) return NextResponse.json({ error: "Konu ve mesaj içeriği zorunludur." }, { status: 400 });
 
-    const uniqueRecipients = [...new Set(
+    const uniqueRecipients = Array.from(new Set(
       recipients
         .filter((email: unknown): email is string => typeof email === "string")
         .map((email: string) => email.trim().toLowerCase())
         .filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    )];
+    ));
     if (!uniqueRecipients.length) return NextResponse.json({ error: "En az bir geçerli alıcı seçmelisin." }, { status: 400 });
     if (uniqueRecipients.length > 100) return NextResponse.json({ error: "Tek gönderimde en fazla 100 alıcı seçilebilir." }, { status: 400 });
 
