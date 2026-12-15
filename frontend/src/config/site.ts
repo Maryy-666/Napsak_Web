@@ -17,7 +17,7 @@ export const SITE_CONFIG = {
   url: "https://napsak.org",
   established: "2025",
   contact: {
-    email: "kurumsal@napsak.org",
+    email: "kurumsal@neyapsak.org",
     phone: "0535 634 06 54",
   },
   social: {
