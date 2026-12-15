@@ -10,8 +10,8 @@ export const metadata = {
   title: "Ne Yapsak? Gençlik Derneği",
   description: "Üreten, öğrenen ve birlikte gelişen gençlerin teknoloji derneği.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: siteIcon.src,
+    shortcut: siteIcon.src,
     apple: siteIcon.src,
   },
 };
