@@ -109,9 +109,16 @@ export const Footer: React.FC = () => {
 
         <div className="w-full h-px bg-[#EEF0F2]" />
 
+        <div className="text-center text-xs sm:text-sm text-[#5F6773] font-medium leading-relaxed">
+          Ne Yapsak Gençlik Derneği · Dernek Kütük No: 34-300-134 · Ataşehir / İstanbul ·{" "}
+          <a href="mailto:kurumsal@neyapsak.org" className="text-[#0A5C3A] hover:underline">
+            kurumsal@neyapsak.org
+          </a>
+        </div>
+
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#5F6773] font-medium text-center sm:text-left w-full">
           <p className="break-words">
-            © {currentYear} Ne Yapsak? Gençlik Derneği. {t("footer.rights", "Tüm hakları saklıdır.")}
+            © {currentYear} Ne Yapsak Gençlik Derneği. {t("footer.rights", "Tüm hakları saklıdır.")}
           </p>
 
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-4">
