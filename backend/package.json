@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "tsx server.ts",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "prestart": "prisma migrate deploy && prisma generate"
   },
   "keywords": [],
   "author": "",
